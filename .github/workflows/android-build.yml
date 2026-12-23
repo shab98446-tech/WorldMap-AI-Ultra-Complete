@@ -1,0 +1,62 @@
+
+name: WorldMap AI Ultra Complete APK Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  android-build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Extract Complete Project ZIP
+        shell: bash
+        run: |
+          ZIP="$GITHUB_WORKSPACE/WorldMapAIUltra_Complete_7_Phases_Project_FIXED.zip"
+          DEST="$RUNNER_TEMP/worldmap-project"
+
+          if [ ! -f "$ZIP" ]; then
+            echo "ERROR: Complete project ZIP not found"
+            exit 1
+          fi
+
+          mkdir -p "$DEST"
+          unzip -q "$ZIP" -d "$DEST"
+
+          PROJECT_DIR=$(find "$DEST" -name settings.gradle.kts -printf '%h\n' | head -n 1)
+
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "ERROR: Android project not found in ZIP"
+            exit 1
+          fi
+
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
+      - name: Build Android APK
+        run: |
+          cd "$PROJECT_DIR"
+          gradle assembleDebug
+
+      - name: Upload Complete APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: WorldMapAIUltra-Complete-APK
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
